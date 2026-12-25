@@ -1162,6 +1162,313 @@ button {
   font-size: 11px;
 }
 
+/* ---- 右侧：音效 ---- */
+
+.eq {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 20px 24px;
+  overflow: auto;
+}
+
+.eq-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.eq-row-label {
+  flex: 1;
+  font-size: 13px;
+}
+
+.switch {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  transition: background 0.15s;
+}
+
+.switch span {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--text);
+  transition: transform 0.15s;
+}
+
+.switch.is-on {
+  background: var(--accent);
+}
+
+.switch.is-on span {
+  background: #1a1510;
+  transform: translateX(16px);
+}
+
+.switch.is-small {
+  width: 30px;
+  height: 18px;
+}
+
+.switch.is-small span {
+  width: 14px;
+  height: 14px;
+}
+
+.switch.is-small.is-on span {
+  transform: translateX(12px);
+}
+
+.switch:disabled,
+.eq-ab:disabled,
+.eq-presets button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.eq-ab {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.eq-ab:hover:not(:disabled),
+.eq-presets button:hover:not(:disabled) {
+  color: var(--text);
+  border-color: rgba(215, 165, 110, 0.4);
+}
+
+.eq-ab.is-on,
+.eq-presets .is-active {
+  border-color: transparent;
+  background: rgba(215, 165, 110, 0.16);
+  color: var(--accent-2);
+}
+
+.eq-curve {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.eq-curve.is-dim .eq-line,
+.eq-curve.is-dim .eq-area {
+  opacity: 0.35;
+}
+
+.eq-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.eq-grid.is-zero {
+  stroke: rgba(243, 228, 206, 0.2);
+}
+
+.eq-axis {
+  fill: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.eq-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.eq-line.is-headphone {
+  stroke: var(--muted);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 3;
+}
+
+.eq-area {
+  fill: rgba(215, 165, 110, 0.12);
+}
+
+.eq-note {
+  margin: -6px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.eq-note.is-accent {
+  color: var(--accent-2);
+}
+
+.eq-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.eq-presets button,
+.eq-presets span {
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.eq-bands {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+}
+
+.eq-bands.is-off {
+  opacity: 0.4;
+}
+
+.eq-band {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.eq-band-value,
+.eq-band-freq {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.eq-band-value {
+  color: var(--text);
+}
+
+/* 竖向滑杆：上面是提升，下面是衰减 */
+.eq-band input {
+  width: 18px;
+  height: 116px;
+  margin: 0;
+  writing-mode: vertical-lr;
+  direction: rtl;
+  accent-color: var(--accent);
+}
+
+.eq-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.eq-section h4 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.eq-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.eq-hint a {
+  color: var(--accent);
+}
+
+.eq-hp {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.eq-hp-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.eq-hp-name b {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.eq-hp-name small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.eq-import {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.eq-import .ghost-btn,
+.eq-paste .ghost-btn {
+  height: 30px;
+  font-size: 12px;
+}
+
+.eq-paste {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.eq-paste textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.2);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.eq-paste textarea:focus {
+  border-color: rgba(215, 165, 110, 0.5);
+  outline: none;
+}
+
+.eq-msg {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.eq-msg.is-error {
+  color: #e09b8d;
+}
+
 /* 文字样式的按钮：重新查找、显示更多 */
 .link-btn {
   padding: 0;

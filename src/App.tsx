@@ -24,6 +24,7 @@ import { TrackMenu, type MenuActions, type MenuState } from "./components/TrackM
 import { UpcomingPanel } from "./components/UpcomingPanel";
 import { TrackList } from "./components/TrackList";
 import { IconClose, IconPlay, IconRefresh, IconSearch, IconShuffle } from "./components/Icons";
+import { useEqualizer } from "./hooks/useEqualizer";
 import { usePlayer } from "./hooks/usePlayer";
 import { isTypingTarget } from "./hooks/useShortcuts";
 import type { LibraryResponse, Playlist, RecommendItem, RecommendResponse, Track, ViewFilter } from "./types";
@@ -185,6 +186,7 @@ export default function App() {
   });
   recentRef.current = player.recentIds;
   currentIdRef.current = player.current?.id ?? null;
+  const eq = useEqualizer(player.sampleRate, player.setEqMix);
 
   const applyLibrary = useCallback((data: LibraryResponse) => {
     libraryVersionRef.current = data.version ?? null;
@@ -739,6 +741,7 @@ export default function App() {
         subscribeTime={player.subscribeTime}
         getTime={player.getTime}
         onSeek={player.seek}
+        eq={eq}
       />
 
       <PlayerBar

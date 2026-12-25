@@ -120,14 +120,14 @@ export function artistMatches(ours, theirs) {
 }
 
 /**
- * 从 LRCLIB 的候选里挑一份：歌名相同、时长相差不超过 3 秒；有时间轴的优先，其次纯文本，最后才是"纯音乐"标记。
+ * 从 LRCLIB 的候选里挑一份：歌名相同、时长相差不超过 3 秒。
+ * 排序：有时间轴 > 纯文本 > "纯音乐"标记；同一档里歌名完全一致的优先（重录版、现场版靠后），其次专辑相同，最后看时长差。
  * requireArtist 为 true 时（只按歌名搜到的结果）还要求歌手对得上。
  */
 export function pickLyrics(candidates, track, { requireArtist = false } = {}) {
   const duration = Number(track.duration) || 0;
   let best = null;
-  let bestRank = -1;
-  let bestDiff = Infinity;
+  let bestScore = null;
   for (const c of candidates) {
     if (!c || !sameTitle(track.title, c.trackName)) continue;
     const diff = duration && c.duration ? Math.abs(c.duration - duration) : 0;
@@ -135,13 +135,37 @@ export function pickLyrics(candidates, track, { requireArtist = false } = {}) {
     if (requireArtist && !artistMatches(track.artist, c.artistName)) continue;
     const rank = c.syncedLyrics ? 3 : c.plainLyrics ? 2 : c.instrumental ? 1 : 0;
     if (rank === 0) continue;
-    if (rank > bestRank || (rank === bestRank && diff < bestDiff)) {
+    const score = [rank, exactTitle(track.title, c.trackName) ? 1 : 0, sameAlbum(track.album, c.albumName) ? 1 : 0, -diff];
+    if (!bestScore || compareScores(score, bestScore) > 0) {
       best = c;
-      bestRank = rank;
-      bestDiff = diff;
+      bestScore = score;
     }
   }
   return best;
+}
+
+function compareScores(a, b) {
+  for (let i = 0; i < a.length; i += 1) if (a[i] !== b[i]) return a[i] - b[i];
+  return 0;
+}
+
+const fullKey = (text) => compact(simplify(String(text ?? "").normalize("NFKC")));
+
+/** 歌名完全一样（连括号里的说明也一样）。同名的重录版、现场版、翻唱排在完全一致的后面。 */
+function exactTitle(a, b) {
+  return fullKey(a) === fullKey(b);
+}
+
+function sameAlbum(a, b) {
+  const key = fullKey(a);
+  return Boolean(key) && key === fullKey(b);
+}
+
+/** 足够可靠、不用再换搜法的结果：有时间轴、歌名完全一致，并且专辑相同或时长几乎一样。 */
+function settled(candidate, track) {
+  if (!candidate?.syncedLyrics || !exactTitle(track.title, candidate.trackName)) return false;
+  const diff = Math.abs((Number(candidate.duration) || 0) - (Number(track.duration) || 0));
+  return sameAlbum(track.album, candidate.albumName) || diff <= 1;
 }
 
 const hasText = (c) => Boolean(c?.syncedLyrics || c?.plainLyrics);
@@ -217,7 +241,7 @@ export class LyricsService {
   }
 
   /**
-   * 先精确匹配；拿不到带时间轴的歌词，就依次换几种搜法，找到带时间轴的就停：
+   * 先精确匹配；拿不到可靠的带时间轴歌词，就依次换几种搜法，找到可靠的就停（见 settled）：
    * 歌名 + 歌手 → 繁体歌名 + 繁体歌手 → 只用第一位歌手 → 只按歌名（要求歌手对得上）→ 只按繁体歌名。
    * 都只有纯文本时返回纯文本；只有"纯音乐"标记时返回该标记。
    */
@@ -240,7 +264,7 @@ export class LyricsService {
         album_name: track.album,
         duration: String(duration),
       });
-      if (exact?.syncedLyrics) return exact;
+      if (settled(exact, track)) return exact;
       if (exact) strict.push(exact);
     }
 
@@ -257,7 +281,7 @@ export class LyricsService {
     for (const [params, pool] of searches) {
       pool.push(...(await this.#request("search", params)));
       const found = best();
-      if (found?.syncedLyrics) return found;
+      if (settled(found, track)) return found;
     }
     return best();
   }

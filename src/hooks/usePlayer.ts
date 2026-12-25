@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { coverUrl, streamUrl } from "../api";
 import { loadSession, replayGainFactor, saveSession } from "../audio";
+import type { EqMix } from "../dsp/eq";
+import { PlaybackGraph } from "../dsp/graph";
 import { buildQueue, buildUpcoming, pushId, sameIdSet, shuffleIds, stepInQueue } from "../queue";
 import type { ListenReport, PlayMode, RecommendItem, Track, UpcomingItem } from "../types";
 import { useShortcuts } from "./useShortcuts";
@@ -57,10 +59,10 @@ type PlayerOptions = {
 
 export function usePlayer(tracks: Track[], options: PlayerOptions = {}) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const sourceRef = useRef<MediaElementAudioSourceNode | null>(null);
-  const analyserRef = useRef<AnalyserNode | null>(null);
-  const gainRef = useRef<GainNode | null>(null);
-  const ctxRef = useRef<AudioContext | null>(null);
+  const graphRef = useRef<PlaybackGraph | null>(null);
+  /** 音频图建好后才知道输出采样率；之前为 null。 */
+  const [sampleRate, setSampleRate] = useState<number | null>(null);
+  const eqMixRef = useRef<EqMix | null>(null);
   const onListenRef = useRef(options.onListen);
   const pickSmartRef = useRef(options.pickSmartNext);
   const sessionRef = useRef<Session>(emptySession());
@@ -158,34 +160,32 @@ export function usePlayer(tracks: Track[], options: PlayerOptions = {}) {
   // ReplayGain：音频图里的增益节点按当前曲目的标签调整
   const applyGainRef = useRef(() => {});
   applyGainRef.current = () => {
-    if (gainRef.current) gainRef.current.gain.value = replayGain ? replayGainFactor(current?.replayGain) : 1;
+    graphRef.current?.setReplayGain(replayGain ? replayGainFactor(current?.replayGain) : 1);
   };
   useEffect(() => {
     applyGainRef.current();
     localStorage.setItem(RG_KEY, replayGain ? "1" : "0");
   }, [current, replayGain]);
 
-  const attachGraph = useCallback((audio: HTMLAudioElement) => {
-    if (sourceRef.current) return;
-    const Ctx = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Ctx) return;
-    const ctx = new Ctx();
-    const source = ctx.createMediaElementSource(audio);
-    const gain = ctx.createGain();
-    const analyser = ctx.createAnalyser();
-    analyser.fftSize = 64;
-    analyser.smoothingTimeConstant = 0.78;
-    source.connect(gain);
-    gain.connect(analyser);
-    analyser.connect(ctx.destination);
-    ctxRef.current = ctx;
-    sourceRef.current = source;
-    gainRef.current = gain;
-    analyserRef.current = analyser;
-    applyGainRef.current();
+  /** 均衡器设置：音频图还没建好时先记下，建好后再应用。 */
+  const setEqMix = useCallback((mix: EqMix) => {
+    eqMixRef.current = mix;
+    graphRef.current?.setEq(mix);
   }, []);
 
-  const getAnalyser = useCallback(() => analyserRef.current, []);
+  // AudioContext 要在用户点击后创建，所以第一次播放时才建音频图
+  const attachGraph = useCallback((audio: HTMLAudioElement) => {
+    if (graphRef.current) return;
+    const Ctx = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctx) return;
+    const graph = new PlaybackGraph(audio, Ctx);
+    graphRef.current = graph;
+    applyGainRef.current();
+    if (eqMixRef.current) graph.setEq(eqMixRef.current);
+    setSampleRate(graph.sampleRate);
+  }, []);
+
+  const getAnalyser = useCallback(() => graphRef.current?.analyser ?? null, []);
 
 
   const ensureAudio = useCallback(() => {
@@ -250,7 +250,7 @@ export function usePlayer(tracks: Track[], options: PlayerOptions = {}) {
     const start = () => {
       if (!autoplay) return;
       attachGraph(audio);
-      void ctxRef.current?.resume();
+      void graphRef.current?.ctx.resume();
       void audio.play().catch(() => setPlaying(false));
     };
 
@@ -310,7 +310,7 @@ export function usePlayer(tracks: Track[], options: PlayerOptions = {}) {
     }
     if (audio.paused) {
       attachGraph(audio);
-      void ctxRef.current?.resume();
+      void graphRef.current?.ctx.resume();
       void audio.play().catch(() => setPlaying(false));
     } else {
       audio.pause();
@@ -624,6 +624,8 @@ export function usePlayer(tracks: Track[], options: PlayerOptions = {}) {
     insertIntoQueue,
     replayGain,
     setReplayGain,
+    sampleRate,
+    setEqMix,
     playTrack,
     togglePlay,
     next,

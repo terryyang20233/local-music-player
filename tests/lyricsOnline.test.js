@@ -162,6 +162,17 @@ describe("LyricsService", () => {
     expect(result).toMatchObject({ status: "found", synced: true });
   });
 
+  it("先搜到重录版时不停下，继续找歌名和专辑都一致的原版", async () => {
+    const remake = { trackName: "红蔷薇白玫瑰 (G.E.M.重生版)", artistName: "G.E.M. 邓紫棋", albumName: "I AM GLORIA", duration: 285, syncedLyrics: "[00:01]重生版" };
+    const original = { trackName: "红蔷薇白玫瑰", artistName: "邓紫棋", albumName: "红蔷薇白玫瑰", duration: 283, syncedLyrics: "[00:01]原版" };
+    const lrclib = fakeLrclib({ search: (q) => (q.artist_name ? [remake] : [remake, original]) });
+    const service = new LyricsService(null, { fetchImpl: lrclib.fetchImpl });
+    const result = await service.get(
+      track({ title: "红蔷薇白玫瑰", artist: "G.E.M. 邓紫棋", album: "红蔷薇白玫瑰", duration: 283 }),
+    );
+    expect(result.lines[0].text).toBe("原版");
+  });
+
   it("精确匹配只有纯文本时，继续找带时间轴的版本；找不到再用纯文本", async () => {
     const plain = { trackName: "十年", artistName: "陈奕迅", duration: 205, plainLyrics: "纯文本" };
     const upgraded = fakeLrclib({
@@ -215,6 +226,19 @@ describe("歌词匹配", () => {
       t,
     );
     expect(picked.syncedLyrics).toBe("[00:01]更接近");
+  });
+
+  it("同样有时间轴时：歌名完全一致优先于带版本说明的，其次专辑相同", () => {
+    const t = { title: "红蔷薇白玫瑰", artist: "邓紫棋", album: "红蔷薇白玫瑰", duration: 283 };
+    const picked = pickLyrics(
+      [
+        { trackName: "红蔷薇白玫瑰 (重生版)", albumName: "I AM GLORIA", duration: 283, syncedLyrics: "[00:01]重生版" },
+        { trackName: "红蔷薇白玫瑰", albumName: "精选集", duration: 283, syncedLyrics: "[00:01]精选集" },
+        { trackName: "红蔷薇白玫瑰", albumName: "红蔷薇白玫瑰", duration: 285, syncedLyrics: "[00:01]同专辑" },
+      ],
+      t,
+    );
+    expect(picked.syncedLyrics).toBe("[00:01]同专辑");
   });
 
   it("歌名后面紧跟副标题也算同一首，但前缀相同的别的歌不算", () => {

@@ -18,6 +18,7 @@ The UI is in Chinese. Audio files and play history are **not** in this repo.
 - Media keys, headset buttons and macOS Now Playing (Media Session API)
 - Picks up where you left off (track, position, queue) after a reload
 - Optional ReplayGain volume levelling
+- **Equalizer**: 10-band graphic EQ with presets, plus headphone correction imported from [AutoEq](https://autoeq.app) (`ParametricEQ.txt`); automatic preamp against clipping and a loudness-matched A/B against the original
 - The library folder is watched; added, moved or retagged files show up without a manual rescan
 - **For you**: logistic regression + Item2Vec + listening transitions, trained on this device
 - Optional macOS app wrapper so you can launch from the Dock
@@ -68,7 +69,8 @@ npm install && npm run restart
 - **Speed**: `0.5x`–`2x`; click to cycle, hover or focus to pick an exact value
 - The progress bar is draggable and keyboard-operable; volume is at the bottom right
 - 👎 marks a track as disliked: it is skipped now and recommended much less later
-- The right panel switches between **Up next** and **Lyrics** (click a line to jump there). The lyrics panel shows where the lyrics came from; **Search again** retries a track that had none
+- The right panel switches between **Up next**, **Lyrics** (click a line to jump there) and **Sound**. The lyrics panel shows where the lyrics came from; **Search again** retries a track that had none
+- **Sound**: turn the equalizer on, pick a preset or drag the bands (double-click a band to reset it). **Import** an AutoEq `ParametricEQ.txt` for your headphones, or paste its text. The preamp is lowered automatically so boosts never clip, and **Compare** switches to the original at the same loudness, so you hear the difference in tone rather than in volume. Settings are saved in the browser
 - A track that fails to play is skipped automatically; after three failures in a row playback stops
 
 ## Data files

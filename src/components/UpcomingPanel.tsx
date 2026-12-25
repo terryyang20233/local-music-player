@@ -1,7 +1,9 @@
 import { memo, useState } from "react";
 import { coverUrl, formatTime } from "../api";
 import { CoverArt } from "./CoverArt";
+import { EqualizerPanel } from "./EqualizerPanel";
 import { LyricsPanel } from "./LyricsPanel";
+import type { Equalizer } from "../hooks/useEqualizer";
 import type { PlayMode, Track, UpcomingItem } from "../types";
 
 const MODE_HINT: Record<PlayMode, string> = {
@@ -21,7 +23,15 @@ type Props = {
   subscribeTime: (listener: () => void) => () => void;
   getTime: () => number;
   onSeek: (t: number) => void;
+  eq: Equalizer;
 };
+
+type Tab = "next" | "lyrics" | "eq";
+const TABS: { id: Tab; label: string }[] = [
+  { id: "next", label: "即将播放" },
+  { id: "lyrics", label: "歌词" },
+  { id: "eq", label: "音效" },
+];
 
 export const UpcomingPanel = memo(function UpcomingPanel({
   items,
@@ -32,37 +42,38 @@ export const UpcomingPanel = memo(function UpcomingPanel({
   subscribeTime,
   getTime,
   onSeek,
+  eq,
 }: Props) {
-  const [tab, setTab] = useState<"next" | "lyrics">("next");
+  const [tab, setTab] = useState<Tab>("next");
   const hint = MODE_HINT[mode];
+  let sub: string;
+  if (tab === "next") sub = hint;
+  else if (tab === "eq") sub = "均衡器与耳机校正";
+  else sub = current ? `${current.title} · ${current.artist}` : "　";
 
   return (
-    <aside className="upcoming" aria-label="即将播放与歌词">
+    <aside className="upcoming" aria-label="即将播放、歌词与音效">
       <div className="upcoming-head">
         <div className="tabs" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "next"}
-            className={tab === "next" ? "is-active" : ""}
-            onClick={() => setTab("next")}
-          >
-            即将播放
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "lyrics"}
-            className={tab === "lyrics" ? "is-active" : ""}
-            onClick={() => setTab("lyrics")}
-          >
-            歌词
-          </button>
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.id}
+              className={tab === t.id ? "is-active" : ""}
+              onClick={() => setTab(t.id)}
+            >
+              {t.label}
+            </button>
+          ))}
         </div>
-        <p className="sub">{tab === "next" ? hint : current ? `${current.title} · ${current.artist}` : "　"}</p>
+        <p className="sub">{sub}</p>
       </div>
 
-      {tab === "lyrics" ? (
+      {tab === "eq" ? (
+        <EqualizerPanel eq={eq} />
+      ) : tab === "lyrics" ? (
         <LyricsPanel track={current} subscribeTime={subscribeTime} getTime={getTime} onSeek={onSeek} />
       ) : items.length === 0 ? (
         <p className="upcoming-empty">
